@@ -39,7 +39,8 @@ let make_order_pool () =
     Array.init num_orders (fun i ->
         let side = if i mod 2 = 0 then Buy else Ask in
         let price = 100_000 + (i mod 100) in
-        make_order ~id:i ~side ~price ~qty:10 ~order_type:Limit ~timestamp:0)
+        make_order ~id:i ~side ~price ~qty:10 ~order_type:Limit ~timestamp:0
+            ~participant_id:0 ~stp_policy:Stp_none)
 
 let dummy_on_fill _ _ _ _ _ = ()
 

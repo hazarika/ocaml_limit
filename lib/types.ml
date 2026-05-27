@@ -48,6 +48,31 @@ type order_type =
           immediately match against resting liquidity. Used by market makers
           to guarantee rebate capture and avoid taker fees. *)
 
+(** {2 Self-Trade Prevention} *)
+
+(** Participant identifier. Two orders sharing the same non-zero
+    [participant_id] may be subject to self-trade prevention. A value of
+    [0] disables STP for that order (preserves the original API for
+    callers that don't track participants). *)
+type participant_id = int
+
+(** Self-trade prevention policy. Attached to the incoming aggressive
+    order: the participant submitting the order chooses how a potential
+    self-match should be resolved.
+
+    {b Policies}:
+    - [Stp_none]: No STP check (default; preserves original matching).
+    - [Stp_cancel_newest]: Cancel the incoming aggressive order; the
+      resting passive order remains on the book.
+    - [Stp_cancel_oldest]: Cancel the resting passive order, then
+      continue matching against the next-best passive.
+    - [Stp_cancel_both]: Cancel both orders without filling. *)
+type stp_policy =
+  | Stp_none
+  | Stp_cancel_newest
+  | Stp_cancel_oldest
+  | Stp_cancel_both
+
 (** {2 Order Record}
 
     Mutable fields are used deliberately: the matching engine modifies
@@ -70,6 +95,8 @@ type order = {
   order_type : order_type;
   mutable status : order_status;
   timestamp : timestamp;
+  participant_id : participant_id;
+  stp_policy : stp_policy;
 }
 
 (** {2 Execution Report}
@@ -204,9 +231,11 @@ let default_config = {
 (** [make_order ~id ~side ~price ~qty ~order_type ~timestamp] creates a new
     order value. This is the only allocation point for orders — it happens
     at the gateway boundary, outside the matching hot path. *)
-let make_order ~id ~side ~price ~qty ~order_type ~timestamp =
+let make_order ~id ~side ~price ~qty ~order_type ~timestamp
+    ~participant_id ~stp_policy =
   { id; side; price; original_qty = qty; remaining_qty = qty;
-    order_type; status = Active; timestamp }
+    order_type; status = Active; timestamp;
+    participant_id; stp_policy }
 
 (** [price_to_float p] converts a fixed-point price to a float for display.
     Only used in reporting — never in the matching hot path. *)

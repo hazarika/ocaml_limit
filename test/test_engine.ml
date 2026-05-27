@@ -37,6 +37,7 @@ let noop_on_fill _ _ _ _ _ = ()
 
 let limit ~id ~side ~price ~qty =
     make_order ~id ~side ~price ~qty ~order_type:Limit ~timestamp:0
+        ~participant_id:0 ~stp_policy:Stp_none
 
 (* ────────────────────────────────────────────────────────────────────── *)
 (*  Matching correctness                                                   *)
@@ -67,7 +68,7 @@ let test_iceberg_reload () =
     let iceberg =
         make_order ~id:1 ~side:Buy ~price:100 ~qty:10
             ~order_type:(Iceberg { visible_qty = 10; total_qty = 30 })
-            ~timestamp:0
+            ~timestamp:0 ~participant_id:0 ~stp_policy:Stp_none
     in
     ignore (Engine.submit engine iceberg noop_on_fill);
 
@@ -92,7 +93,7 @@ let test_post_only_rejection () =
     ignore (Engine.submit engine (limit ~id:1 ~side:Ask ~price:100 ~qty:10) noop_on_fill);
     let post_only =
         make_order ~id:2 ~side:Buy ~price:100 ~qty:10
-            ~order_type:Post_only ~timestamp:0
+            ~order_type:Post_only ~timestamp:0 ~participant_id:0 ~stp_policy:Stp_none
     in
     let res = Engine.submit engine post_only noop_on_fill in
     Alcotest.(check (result unit reject_result_test))

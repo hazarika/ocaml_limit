@@ -36,6 +36,8 @@ let sentinel_order : order = {
   order_type = Limit;
   status = Cancelled;
   timestamp = 0;
+  participant_id = 0;
+  stp_policy = Stp_none;
 }
 
 (** Sentinel node used to fill the pool array at initialization. *)
